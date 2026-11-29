@@ -1,0 +1,202 @@
+{
+  "schema_version": 1,
+  "provider": "generativelanguage.googleapis.com",
+  "model": "gemma-4-31b-it",
+  "scorer_version": "2",
+  "benchmark_run_id": "7e7ec61fe66446d8b6c81026b51731b5",
+  "minimization_id": "4b4768da6d43493494e38edb38ee4c9d",
+  "original": {
+    "spec": {
+      "schema_version": 1,
+      "id": "hard_above_threshold_01",
+      "seed": 42,
+      "chart": {
+        "type": "bar",
+        "categories": [
+          {
+            "id": "group_01",
+            "label": "Group A",
+            "value": 1035.0
+          },
+          {
+            "id": "group_02",
+            "label": "Group B",
+            "value": 1022.5
+          },
+          {
+            "id": "group_03",
+            "label": "Group C",
+            "value": 1000.0
+          },
+          {
+            "id": "group_04",
+            "label": "Group D",
+            "value": 1002.5
+          },
+          {
+            "id": "group_05",
+            "label": "Group E",
+            "value": 1012.5
+          },
+          {
+            "id": "group_06",
+            "label": "Group F",
+            "value": 1032.5
+          },
+          {
+            "id": "group_07",
+            "label": "Group G",
+            "value": 1015.0
+          },
+          {
+            "id": "group_08",
+            "label": "Group H",
+            "value": 1027.5
+          },
+          {
+            "id": "group_09",
+            "label": "Group I",
+            "value": 1030.0
+          },
+          {
+            "id": "group_10",
+            "label": "Group J",
+            "value": 1040.0
+          },
+          {
+            "id": "group_11",
+            "label": "Group K",
+            "value": 1020.0
+          },
+          {
+            "id": "group_12",
+            "label": "Group L",
+            "value": 1007.5
+          },
+          {
+            "id": "group_13",
+            "label": "Group M",
+            "value": 1037.5
+          },
+          {
+            "id": "group_14",
+            "label": "Group N",
+            "value": 1025.0
+          },
+          {
+            "id": "group_15",
+            "label": "Group O",
+            "value": 1010.0
+          },
+          {
+            "id": "group_16",
+            "label": "Group P",
+            "value": 1017.5
+          },
+          {
+            "id": "group_17",
+            "label": "Group Q",
+            "value": 1005.0
+          }
+        ]
+      },
+      "question": {
+        "type": "above_threshold",
+        "target_id": "group_10",
+        "threshold": 1050.4
+      },
+      "show_value_labels": false,
+      "mutations": [
+        {
+          "type": "change_value",
+          "category_id": "group_10",
+          "value": 1071.2
+        }
+      ]
+    },
+    "image": "images/threshold-before.png",
+    "sha256": "f32958995e953187f89621078e0b5f222501e24a3a6e6387a75ed2b6f270c786",
+    "observations": [
+      {
+        "id": "7d80fcf4df6141d689100980c73332d7",
+        "slot": 0,
+        "acquired_at": "2026-11-29T10:12:36.416541+00:00",
+        "raw_text": "```json\n{\"answer\": \"yes\"}\n```"
+      },
+      {
+        "id": "f381b8f01f44444daa6fab088fa99fa9",
+        "slot": 1,
+        "acquired_at": "2026-11-29T10:13:09.772406+00:00",
+        "raw_text": "```json\n{\"answer\": \"yes\"}\n```"
+      },
+      {
+        "id": "a24627ad256d41d9aa5c243a21c4c907",
+        "slot": 2,
+        "acquired_at": "2026-11-29T10:27:48.771569+00:00",
+        "raw_text": "```json\n{\"answer\": \"yes\"}\n```"
+      }
+    ]
+  },
+  "reduced": {
+    "spec": {
+      "schema_version": 1,
+      "id": "hard_above_threshold_01",
+      "seed": 42,
+      "chart": {
+        "type": "bar",
+        "categories": [
+          {
+            "id": "group_10",
+            "label": "Group J",
+            "value": 1040.0
+          },
+          {
+            "id": "group_16",
+            "label": "Group P",
+            "value": 1017.5
+          },
+          {
+            "id": "group_17",
+            "label": "Group Q",
+            "value": 1005.0
+          }
+        ]
+      },
+      "question": {
+        "type": "above_threshold",
+        "target_id": "group_10",
+        "threshold": 1050.4
+      },
+      "show_value_labels": false,
+      "mutations": [
+        {
+          "type": "change_value",
+          "category_id": "group_10",
+          "value": 1071.2
+        }
+      ]
+    },
+    "image": "images/threshold-three-categories.png",
+    "sha256": "935a6cb5da30a8a1c58e23c3d62944f53a268b06703568803400d33a30fe155a",
+    "observations": [
+      {
+        "id": "dcf301d3de2744469116a26552376715",
+        "slot": 0,
+        "acquired_at": "2026-11-29T10:55:18.488081+00:00",
+        "raw_text": "```json\n{\"answer\": \"yes\"}\n```"
+      },
+      {
+        "id": "4d4062624e9943309646acc9a77aa378",
+        "slot": 1,
+        "acquired_at": "2026-11-29T10:56:05.273949+00:00",
+        "raw_text": "```json\n{\"answer\": \"yes\"}\n```"
+      },
+      {
+        "id": "3c3a46fa23ab41e9a4a626fc16c5705b",
+        "slot": 2,
+        "acquired_at": "2026-11-29T10:56:50.876519+00:00",
+        "raw_text": "```json\n{\"answer\": \"yes\"}\n```"
+      }
+    ]
+  }
+}

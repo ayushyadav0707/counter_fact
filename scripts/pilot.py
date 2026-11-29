@@ -1,0 +1,106 @@
+"""Real Gemma pilot; no substitute model outputs or hidden retry runs."""
+
+import argparse
+import json
+from collections import Counter
+
+from counterfact.adapter import InferenceConfig, OpenAICompatibleAdapter
+from counterfact.budget import Budget
+from counterfact.config import Settings
+from counterfact.runner import EvaluationProfile, run_suite
+from counterfact.score import SCORER_VERSION
+from counterfact.store import Store
+from counterfact.suites import HardSuite, balanced_order, generate_suite
+
+
+def print_case(case: dict) -> None:
+    def cell(check):
+        if check is None:
+            return "not_run"
+        acquired = check["cached_count"] + check["live_count"]
+        return (
+            f"{check['verdict']} ({check['correct_count']}/{acquired} correct, "
+            f"{acquired}/3 acquired)"
+        )
+
+    sides = [c for c in (case["original"], case["transformed"]) if c is not None]
+    cached = sum(c["cached_count"] for c in sides)
+    live = sum(c["live_count"] for c in sides)
+    print(
+        f"{case['case_id']} | {case['question_type']} | {cell(case['original'])} | "
+        f"{cell(case['transformed'])} | {case['pair_status']} | {cached}/{live}",
+        flush=True,
+    )
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--limit", type=int, default=6)
+    parser.add_argument("--fresh", action="store_true")
+    parser.add_argument("--cap", type=int, default=80)
+    parser.add_argument(
+        "--continue-on-provider-error",
+        action="store_true",
+        help="Record incomplete checks and continue after transient provider failures.",
+    )
+    args = parser.parse_args()
+    if args.limit < 1 or args.cap < 0:
+        parser.error("--limit must be positive and --cap nonnegative")
+    try:
+        config = InferenceConfig.from_env()
+        if not config.api_key.strip():
+            print("Gemma API key missing. Set GEMMA_API_KEY in the ignored local .env file.")
+            return 2
+        adapter = OpenAICompatibleAdapter(config)
+    except ValueError:
+        print(
+            "Invalid inference configuration. "
+            "Check base URL, model ID, timeout and retries in .env."
+        )
+        return 2
+    settings = Settings.from_env()
+    suite_path = settings.data_dir / "suites" / "hard_v1.json"
+    if suite_path.exists():
+        suite = HardSuite.model_validate_json(suite_path.read_text(encoding="utf-8"))
+    else:
+        suite = generate_suite(data_dir=settings.data_dir, output_path=suite_path)
+    suite = balanced_order(suite)
+    planned = suite.families[: args.limit]
+    mix = Counter(family.spec.question.type for family in planned)
+    print(f"Provider: {adapter.provider}; model: {config.model_id}; fresh: {args.fresh}")
+    print(f"Scorer version: {SCORER_VERSION}; planned pairs: {len(planned)}; mix: {dict(mix)}")
+    print("case_id | question_type | original | transformed | pair_status | cached/live")
+    result = run_suite(
+        suite,
+        EvaluationProfile("gemma", adapter, Store(settings.data_dir)),
+        args.fresh,
+        Budget(args.cap),
+        args.limit,
+        print_case,
+        continue_on_provider_error=args.continue_on_provider_error,
+    )
+    print(f"Run ID: {result['run_id']}; status: {result['status']}")
+    print(result["message"])
+    print(
+        f"Total attempts: {result['attempts_used']}; budget: "
+        f"{result['budget']['used']}/{result['budget']['cap']}"
+    )
+    print(
+        f"Observations cached/live: {result['cached_count']}/{result['live_count']}; "
+        f"live requests: {result['live_requests']}"
+    )
+    print(
+        f"Error counts: {json.dumps(result['error_counts'], sort_keys=True)}; "
+        f"invalid_output: {result['invalid_output_count']}"
+    )
+    if result["failures"]:
+        print("Observed failures: " + json.dumps(result["failures"], sort_keys=True))
+    elif result["status"] == "completed":
+        print("no failure observed")
+    else:
+        print("No confirmed failure in the available evidence. Evaluation incomplete.")
+    return 0 if result["status"] == "completed" else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
