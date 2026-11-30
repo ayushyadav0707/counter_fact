@@ -48,11 +48,17 @@ def run_check(
     store: Store,
     budget: Budget,
     fresh: bool = False,
+    *,
+    acquisition_id: str | None = None,
 ) -> dict:
     base_key = cache_key(image_bytes, question, adapter)
     # A fresh acquisition gets its own namespace: old observations and timestamps survive.
-    group_key = base_key + ":" + uuid.uuid4().hex if fresh else base_key
-    cached = {} if fresh else store.cached_slots(base_key)
+    if acquisition_id is not None:
+        group_key = base_key + ":" + acquisition_id
+        cached = store.cached_slots(group_key, exact_group=True)
+    else:
+        group_key = base_key + ":" + uuid.uuid4().hex if fresh else base_key
+        cached = {} if fresh else store.cached_slots(base_key)
     observations = [None, None, None]
     for slot, row in cached.items():
         derived = score_response(row["raw_text"], question_type, expected_answer)

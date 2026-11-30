@@ -7,6 +7,8 @@ import random
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from email.utils import parsedate_to_datetime
 from urllib.parse import urlsplit
 
 import httpx
@@ -16,6 +18,18 @@ from counterfact.budget import Budget, BudgetExceeded
 
 PROMPT_VERSION = "chart-answer-json-v1"
 SYSTEM_PROMPT = 'Answer the question about the chart. Reply with JSON only: {"answer": <value>}.'
+
+
+def retry_after_seconds(value: str) -> float:
+    if value.isascii() and value.isdecimal():
+        return float(value)
+    try:
+        deadline = parsedate_to_datetime(value)
+    except (ValueError, TypeError, OverflowError):
+        return 0
+    if deadline.tzinfo is None:
+        deadline = deadline.replace(tzinfo=UTC)
+    return max(0.0, (deadline - datetime.now(UTC)).total_seconds())
 
 
 @dataclass(frozen=True)
@@ -139,6 +153,7 @@ class OpenAICompatibleAdapter:
         if "extra_body" in request_params:
             payload["extra_body"] = request_params["extra_body"]
         for attempt in range(self.config.max_retries + 1):
+            retry_after = 0.0
             try:
                 budget.reserve(1)
             except BudgetExceeded:
@@ -192,14 +207,17 @@ class OpenAICompatibleAdapter:
                     except (ValueError, AttributeError):
                         pass
                 retryable = error_type in {"rate_limit", "server", "timeout"}
+                if retryable:
+                    retry_after = retry_after_seconds(response.headers.get("retry-after", ""))
             except httpx.TimeoutException:
                 error_type, retryable = "timeout", True
             except httpx.RequestError:
                 error_type, retryable = "network", True
             error_counts[error_type] = error_counts.get(error_type, 0) + 1
-            if not retryable or attempt >= self.config.max_retries:
+            if not retryable or attempt >= self.config.max_retries or retry_after > 60:
                 break
-            self.sleep_fn(min(2**attempt, 4) + self.jitter_fn() * 0.25)
+            base_delay = (5 if error_type == "server" else 1) * 2**attempt
+            self.sleep_fn(max(retry_after, base_delay) + self.jitter_fn() * 0.25)
         return {
             "ok": error_type == "none",
             "raw_text": raw_text,

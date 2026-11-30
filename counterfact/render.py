@@ -2,6 +2,7 @@
 
 import hashlib
 import io
+import math
 import threading
 from typing import Protocol
 
@@ -25,9 +26,21 @@ class ChartRenderer(Protocol):
 
 
 class BarRenderer:
-    def render(self, chart: Chart, *, show_value_labels: bool = False) -> bytes:
+    def render(
+        self,
+        chart: Chart,
+        *,
+        show_value_labels: bool = False,
+        threshold_line: float | None = None,
+    ) -> bytes:
         # Revalidate because lists nested inside frozen Pydantic models remain mutable.
         chart = Chart.model_validate(chart.model_dump())
+        if threshold_line is not None and (
+            isinstance(threshold_line, bool)
+            or not math.isfinite(threshold_line)
+            or not 0 <= threshold_line <= 1_000_000
+        ):
+            raise ValueError("Threshold line must be a finite chart value")
         with (
             _render_lock,
             matplotlib.rc_context(
@@ -57,7 +70,24 @@ class BarRenderer:
             axes.set_xticks(range(len(values)), [c.label for c in chart.categories])
             axes.tick_params(axis="x", labelrotation=35, labelsize=9)
             axes.set_ylabel("Value")
-            axes.set_ylim(0, max(max(values) * 1.2, 1))
+            upper = max(max(values) * 1.2, 1)
+            if threshold_line is not None:
+                upper = max(upper, threshold_line * 1.04)
+                axes.axhline(
+                    threshold_line, color="#943c22", linewidth=1.4, linestyle="--", zorder=4
+                )
+                axes.annotate(
+                    f"Threshold {format_value(float(threshold_line))}",
+                    xy=(1, threshold_line),
+                    xycoords=axes.get_yaxis_transform(),
+                    xytext=(-4, 4),
+                    textcoords="offset points",
+                    ha="right",
+                    va="bottom",
+                    color="#943c22",
+                    fontsize=8,
+                )
+            axes.set_ylim(0, upper)
             if show_value_labels:
                 axes.bar_label(
                     bars, labels=[format_value(v) for v in values], padding=4, fontsize=8

@@ -16,6 +16,7 @@ from starlette.exceptions import HTTPException
 from counterfact import __version__
 from counterfact.config import Settings
 from counterfact.service import JobService, ServiceError
+from counterfact.threshold import Variant
 from counterfact.views import case_detail, cases_list, runs_list
 
 logger = logging.getLogger("counterfact")
@@ -40,6 +41,16 @@ class MinimizeBody(RequestBody):
 
 class RegressionBody(RequestBody):
     minimization_id: str
+
+
+class StudyBudgetBody(RequestBody):
+    cap: Annotated[int, Field(ge=1, le=120)] = 48
+
+
+class ThresholdStudyBody(StudyBudgetBody):
+    case_set: Literal["regression", "boundary", "challenge"] = "boundary"
+    seed: Annotated[int, Field(ge=0, le=2**32 - 1)] = 73
+    variants: Annotated[list[Variant], Field(min_length=1, max_length=4)]
 
 
 def create_app(settings: Settings | None = None, *, adapter_factory=None) -> FastAPI:
@@ -199,6 +210,24 @@ def create_app(settings: Settings | None = None, *, adapter_factory=None) -> Fas
     @app.post("/api/regressions")
     def regression(body: RegressionBody):
         return redact(service.regression(body.minimization_id))
+
+    @app.post("/api/threshold-studies", status_code=202)
+    async def start_threshold_study(body: ThresholdStudyBody):
+        job_id = await service.start_threshold_study(body.model_dump())
+        return {"job_id": job_id, "status": "queued"}
+
+    @app.get("/api/threshold-studies/{job_id}")
+    def read_threshold_study(job_id: str):
+        return redact(service.poll(job_id, "threshold_study"))
+
+    @app.post("/api/threshold-studies/{job_id}/resume", status_code=202)
+    async def resume_threshold_study(job_id: str, body: StudyBudgetBody):
+        next_id = await service.resume_threshold_study(job_id, body.cap)
+        return {"job_id": next_id, "status": "queued"}
+
+    @app.post("/api/threshold-studies/{job_id}/cancel")
+    async def cancel_threshold_study(job_id: str):
+        return service.cancel(job_id, "threshold_study")
 
     @app.get("/api/artifacts/{digest}")
     def artifact(digest: str):

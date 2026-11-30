@@ -6,6 +6,8 @@ from datetime import UTC, datetime
 
 from counterfact.storage import PairStore
 
+FRESH_GROUP_PATTERN = ":" + "_" * 32
+
 
 def timestamp() -> str:
     return datetime.now(UTC).isoformat(timespec="microseconds")
@@ -76,12 +78,14 @@ class Store(PairStore):
             ):
                 connection.execute(f"SELECT COUNT(*) FROM {table}")
 
-    def cached_slots(self, base_key: str) -> dict[int, dict]:
+    def cached_slots(self, base_key: str, *, exact_group: bool = False) -> dict[int, dict]:
+        condition = "group_key=?" if exact_group else "(group_key=? OR group_key LIKE ?)"
+        # Ordinary acquisitions use a UUID suffix. Named studies use a longer digest.
+        params = (base_key,) if exact_group else (base_key, base_key + FRESH_GROUP_PATTERN)
         with self.connect() as connection:
             rows = connection.execute(
-                "SELECT * FROM observation WHERE group_key=? OR group_key LIKE ? "
-                "ORDER BY acquired_at DESC,id DESC",
-                (base_key, base_key + ":%"),
+                f"SELECT * FROM observation WHERE {condition} ORDER BY acquired_at DESC,id DESC",
+                params,
             ).fetchall()
         slots = {}
         for row in rows:

@@ -43,6 +43,29 @@ def run_body(**kwargs):
     return {"suite_id": "hard_v1", "model_profile": "gemma", "fresh": False, "limit": 1, **kwargs}
 
 
+def test_threshold_study_resumes_missing_observations(settings):
+    adapter = FakeAdapterForTests(['{"answer":"no"}'] * 6)
+    with TestClient(create_app(settings, adapter_factory=lambda: adapter)) as client:
+        root = "/api/threshold-studies"
+        start = client.post(
+            root, json={"case_set": "regression", "variants": ["baseline"], "cap": 1}
+        )
+        assert start.status_code == 202
+        path = f"{root}/{start.json()['job_id']}"
+        partial = poll(client, path)
+        assert partial["status"] == "inconclusive"
+        assert partial["variants"]["baseline"]["acquired"] == 1
+        resume = client.post(f"{path}/resume", json={"cap": 5})
+        assert resume.status_code == 202
+        resumed_path = f"{root}/{resume.json()['job_id']}"
+        finished = poll(client, resumed_path)
+        assert finished["status"] == "completed"
+        assert finished["study_id"] == partial["study_id"]
+        assert finished["variants"]["baseline"]["cached"] == 1
+        assert finished["variants"]["baseline"]["acquired"] == adapter.calls == 6
+        assert client.post(f"{resumed_path}/resume", json={"cap": 1}).status_code == 409
+
+
 def test_health_models_and_suites(settings):
     with TestClient(create_app(settings, adapter_factory=FakeAdapterForTests)) as client:
         health = client.get("/api/health")

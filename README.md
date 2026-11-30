@@ -48,6 +48,8 @@ The React dashboard uses a local FastAPI backend. Add your Google AI Studio key 
 3. **Reduce a failure.** Remove bars while preserving the question and a valid chart pair. Recheck the smaller chart, then request fresh responses to confirm that the failure persists.
 4. **Keep the evidence.** Store observations and run history in SQLite. Resume from cached responses, download a regression, or replay the bundled recording offline.
 
+The dashboard’s **Threshold study** compares direct answers, chart labels, and cutoff markers with a two-step method that reads the value and applies the cutoff in Python. [Threshold study and live results](docs/guide.md#threshold-reading-study)
+
 ## Project guide
 
 | Topic | Details |

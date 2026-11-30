@@ -23,7 +23,8 @@ def observation_verdict(counts: Mapping[str, int]) -> str:
     return "mixed"
 
 
-def _parse(raw_text: str) -> Any:
+def parse_answer(raw_text: str, *, scorer_version: str = SCORER_VERSION) -> Any:
+    """Parse the JSON answer contract using a supported scorer version."""
     text = raw_text.strip()
     match = _FENCE.fullmatch(text)
     if match:
@@ -55,7 +56,10 @@ def _parse(raw_text: str) -> Any:
     )
     if not isinstance(value, dict) or set(value) != {"answer"}:
         raise ValueError("response must be an object with only an answer key")
-    return value["answer"]
+    parsed = value["answer"]
+    if scorer_version != "2" and isinstance(parsed, (dict, list)):
+        raise ValueError("Answer must be a scalar")
+    return parsed
 
 
 def score_response(
@@ -69,10 +73,8 @@ def score_response(
     if scorer_version not in SUPPORTED_SCORER_VERSIONS:
         raise ValueError("Unsupported scorer version")
     try:
-        parsed = _parse(raw_text)
+        parsed = parse_answer(raw_text, scorer_version=scorer_version)
     except (ValueError, TypeError, OverflowError, RecursionError):
-        return {"status": "invalid_output", "parsed_answer": None}
-    if scorer_version != "2" and isinstance(parsed, (dict, list)):
         return {"status": "invalid_output", "parsed_answer": None}
 
     correct = False

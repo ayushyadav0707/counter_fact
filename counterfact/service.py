@@ -9,11 +9,13 @@ import uuid
 
 from counterfact.adapter import InferenceConfig, OpenAICompatibleAdapter
 from counterfact.budget import Budget
+from counterfact.check import generation_params
 from counterfact.evidence import stored_failure
 from counterfact.minimize import DispatchStopped, GuardedBudget, minimize
 from counterfact.runner import EvaluationProfile, run_suite
 from counterfact.store import Store
 from counterfact.suites import HardSuite, balanced_order, generate_suite
+from counterfact.threshold import run_study, study_cases
 
 
 class ServiceError(Exception):
@@ -100,6 +102,33 @@ class JobService:
             raise ServiceError(409, "profile_unavailable", "Only gemma is configured")
         return await self.enqueue("run", body)
 
+    async def start_threshold_study(self, body):
+        payload = {
+            **body,
+            "variants": list(dict.fromkeys(body["variants"])),
+            "study_id": uuid.uuid4().hex,
+        }
+        return await self.enqueue("threshold_study", payload)
+
+    async def resume_threshold_study(self, job_id, cap):
+        job = self.store.get_job(job_id)
+        if job is None or job["kind"] != "threshold_study":
+            raise ServiceError(404, "job_not_found", "Unknown threshold study")
+        if job["status"] == "completed":
+            raise ServiceError(409, "study_completed", "This study has no missing observations")
+        payload = {**job["payload"], "cap": cap}
+        with self.store.connect() as connection:
+            active = connection.execute(
+                "SELECT 1 FROM job WHERE kind='threshold_study' AND status IN ('queued','running') "
+                "AND json_extract(payload_json,'$.study_id')=? LIMIT 1",
+                (payload["study_id"],),
+            ).fetchone()
+        if active:
+            raise ServiceError(409, "study_active", "The threshold study is already running")
+        if "generation_config" in job["result"]:
+            payload["generation_config"] = job["result"]["generation_config"]
+        return await self.enqueue("threshold_study", payload)
+
     async def start_minimization(self, body):
         run = self.store.get_run(body["run_id"])
         if run is None:
@@ -147,7 +176,7 @@ class JobService:
                     "total_families": job["payload"].get("limit") or 20,
                 },
             )
-        else:
+        elif kind == "minimization":
             result["steps"] = self.store.reduction_steps(job_id)
             result.setdefault("best_candidate", job["payload"]["case"]["spec"])
             accepted = [s for s in result["steps"] if s["accepted"] and s.get("candidate")]
@@ -187,7 +216,12 @@ class JobService:
             if kind == "minimization":
                 result["calls_used"] = budget.used
         else:
-            result.setdefault("budget", {"used": 0, "cap": 60 if kind == "minimization" else 120})
+            cap = (
+                job["payload"].get("cap", 120)
+                if kind == "threshold_study"
+                else (60 if kind == "minimization" else 120)
+            )
+            result.setdefault("budget", {"used": 0, "cap": cap})
         if kind == "minimization":
             result.setdefault("calls_used", result["budget"]["used"])
         result.setdefault("attempts_used", result["budget"]["used"])
@@ -195,7 +229,7 @@ class JobService:
 
     def cancel(self, job_id, kind):
         job = self.store.get_job(job_id)
-        if job is None:
+        if job is None and kind in ("run", "minimization"):
             old = self.store.get_run(job_id) if kind == "run" else self.store.regression_for(job_id)
             if old:
                 return {
@@ -271,6 +305,9 @@ class JobService:
 
         guarded = GuardedBudget(budget, 0, budget.cap, guard)
 
+        if job["kind"] == "threshold_study":
+            return self.execute_threshold_study(job_id, payload, adapter, guarded)
+
         def progress(case):
             cases.append(case)
             self.store.update_job(
@@ -308,6 +345,41 @@ class JobService:
             cancel_flag=flag,
         )
 
+    def execute_threshold_study(self, job_id, payload, adapter, budget):
+        config = generation_params(adapter)
+        if payload.get("generation_config", config) != config:
+            return {
+                "status": "error",
+                "error": {"message": "Restore the original model settings to resume this study."},
+            }
+        checks = []
+        self.store.update_job(job_id, "running", {"checks": checks, "generation_config": config})
+
+        def progress(check):
+            checks.append(check)
+            self.store.update_job(
+                job_id, "running", {"checks": checks, "generation_config": config}
+            )
+
+        report = run_study(
+            study_cases(payload["case_set"], payload["seed"]),
+            payload["variants"],
+            adapter,
+            self.store,
+            budget,
+            study_id=payload["study_id"],
+            on_check=progress,
+        )
+        complete = all(
+            row["completed_checks"] == row["planned_checks"] for row in report["variants"].values()
+        )
+        report["status"] = (
+            "cancelled"
+            if report["blocked"] == "cancelled"
+            else ("completed" if complete else "inconclusive")
+        )
+        return report
+
     async def worker(self):
         while True:
             job_id = await self.queue.get()
@@ -315,7 +387,12 @@ class JobService:
                 self.active = job_id
                 self.started[job_id] = time.monotonic()
                 job = self.store.get_job(job_id)
-                self.budgets[job_id] = Budget(60 if job["kind"] == "minimization" else 120)
+                cap = (
+                    job["payload"].get("cap", 120)
+                    if job["kind"] == "threshold_study"
+                    else (60 if job["kind"] == "minimization" else 120)
+                )
+                self.budgets[job_id] = Budget(cap)
                 self.store.update_job(job_id, "running", {})
                 result = await asyncio.to_thread(self.execute, job_id)
                 status = result.get("status", "completed")
@@ -338,6 +415,8 @@ class JobService:
                 }
                 budget = self.budgets.get(job_id)
                 job = self.store.get_job(job_id)
+                if job and job["kind"] == "threshold_study":
+                    result = {**job["result"], **result}
                 if budget is not None:
                     result["budget"] = budget.report()
                     if job and job["kind"] == "minimization":

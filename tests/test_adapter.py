@@ -58,6 +58,22 @@ def test_retry_count_is_bounded_and_counted_before_dispatch():
     assert len(calls) == result["attempts_used"] == 3
 
 
+@pytest.mark.parametrize("header,waits", [(None, [5, 10]), ("12", [12, 12]), ("90", [])])
+def test_server_backoff_honors_retry_after_within_wait_limit(header, waits):
+    recorded_waits = []
+    headers = {"Retry-After": header} if header is not None else {}
+    adapter = OpenAICompatibleAdapter(
+        config(2),
+        transport=FakeTransportForTests(lambda request: httpx.Response(503, headers=headers)),
+        sleep_fn=recorded_waits.append,
+        jitter_fn=lambda: 0,
+    )
+    result = adapter.complete(b"png", "question")
+    assert result["error_type"] == "server"
+    assert result["attempts_used"] == len(waits) + 1
+    assert recorded_waits == waits
+
+
 def test_success_uses_fixed_prompt_image_data_url_and_zero_temperature():
     captured = {}
 

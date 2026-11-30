@@ -5,6 +5,7 @@ from collections import Counter
 
 from counterfact.reference import answer
 from counterfact.score import observation_verdict, score_response
+from counterfact.store import FRESH_GROUP_PATTERN
 from counterfact.suites import HardSuite
 
 
@@ -22,7 +23,11 @@ def case_observations(connection, row):
         candidates = connection.execute(
             "SELECT * FROM observation WHERE (group_key=? OR group_key LIKE ?) "
             "AND acquired_at<=? ORDER BY acquired_at DESC,id DESC",
-            (row["group_key"], row["group_key"] + ":%", row["finished_at"] or row["created_at"]),
+            (
+                row["group_key"],
+                row["group_key"] + FRESH_GROUP_PATTERN,
+                row["finished_at"] or row["created_at"],
+            ),
         ).fetchall()
         slots = {}
         for observation in candidates:
