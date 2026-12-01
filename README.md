@@ -16,6 +16,12 @@ The question was whether Group J was strictly greater than **1050.4**. Its value
 
 In the six-family pilot, Gemma answered **33 of 36** observations correctly. Five pairs passed on both charts. The remaining threshold pair exposed the failure above. [Benchmark details](docs/guide.md#observed-results) · [Recorded evidence](docs/threshold-regression.json)
 
+## MSRIT chart benchmark
+
+**Gemma 4 31B answered 45/45 synthetic chart questions correctly**, scoring 15/15 at each difficulty level. The test used one scored reply per chart across 18 highest-bar questions, 10 value lookups, and 17 threshold comparisons. One missing PNG was regenerated from the pack’s seed. The generator reproduced all 44 supplied images pixel for pixel.
+
+Completing the run took **133 API attempts**. There were 88 server errors before all 45 replies were collected. CounterFact and the pack’s scorer agreed on every answer. [Per-chart answers, raw replies, and attempt counts](docs/msrit-gemma-results.json)
+
 ## Quick start
 
 ### Replay the demo offline
@@ -37,7 +43,7 @@ Look for `failure_preserved: true`. Replay checks the saved image hashes, recomp
 
 ### Run a live evaluation
 
-The React dashboard uses a local FastAPI backend. Add your Google AI Studio key to a local `.env` to evaluate new charts with Gemma. The [setup guide](docs/guide.md#dashboard-and-live-evaluation) covers launching both services, running a suite, and downloading a confirmed regression.
+The dashboard starts with one chart family. Add your Google AI Studio key to a local `.env` and choose **Start run**. After an interrupted request, **Retry missing observations** starts a new run and reuses matching replies. During a provider outage, **Open recorded demo** displays the verified 17-bar and 3-bar charts with their archived scores using the local backend. [Dashboard setup guide](docs/guide.md#dashboard-and-live-evaluation)
 
 ## How it works
 

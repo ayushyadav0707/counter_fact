@@ -203,6 +203,7 @@ def evaluate_threshold(
         "verdict": observation_verdict(counts),
         "attempts_used": acquisition["attempts_used"],
         "errors": acquisition["errors"],
+        "http_status_counts": acquisition["http_status_counts"],
         "terminal_error": acquisition["terminal_error"],
     }
 

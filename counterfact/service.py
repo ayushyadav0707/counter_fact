@@ -164,6 +164,11 @@ class JobService:
         result["status"] = job["status"]
         if kind == "run":
             run = self.store.get_run(job_id)
+            result["request"] = {
+                key: job["payload"][key]
+                for key in ("suite_id", "model_profile", "limit")
+                if key in job["payload"]
+            }
             result.setdefault("cases", run["cases"] if run else [])
             if run:
                 result.setdefault("budget", run["budget"])

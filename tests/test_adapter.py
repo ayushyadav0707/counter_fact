@@ -1,9 +1,11 @@
 import json
+from types import SimpleNamespace
 
 import httpx
 import pytest
 
 from counterfact.adapter import InferenceConfig, OpenAICompatibleAdapter
+from counterfact.budget import Budget
 
 
 class FakeTransportForTests(httpx.MockTransport):
@@ -94,6 +96,26 @@ def test_success_uses_fixed_prompt_image_data_url_and_zero_temperature():
     assert image_url.startswith("data:image/png;base64,")
 
 
+def test_success_after_503_preserves_both_http_statuses_and_spaces_retries():
+    responses = iter(
+        [
+            httpx.Response(503, headers={"Retry-After": "12"}),
+            httpx.Response(200, json={"choices": [{"message": {"content": '{"answer":"A"}'}}]}),
+        ]
+    )
+    waits = []
+    adapter = OpenAICompatibleAdapter(
+        config(1),
+        transport=FakeTransportForTests(lambda _: next(responses)),
+        sleep_fn=waits.append,
+        jitter_fn=lambda: 0.6,
+    )
+    result = adapter.complete(b"png", "question")
+    assert result["ok"] and result["http_status_counts"] == {"503": 1, "200": 1}
+    assert result["error_counts"] == {"server": 1}
+    assert waits == [15]
+
+
 def test_timeout_and_network_failures_retry():
     for error_class, expected in ((httpx.ReadTimeout, "timeout"), (httpx.ConnectError, "network")):
         calls = []
@@ -108,6 +130,52 @@ def test_timeout_and_network_failures_retry():
         result = adapter.complete(b"png", "question")
         assert result["error_type"] == expected
         assert result["attempts_used"] == len(calls) == 2
+
+
+def test_overload_cooldown_spans_charts_and_resets_after_success(monkeypatch):
+    now = 1000.0
+    waits = []
+
+    def wait(seconds):
+        nonlocal now
+        now += seconds
+        waits.append(seconds)
+
+    monkeypatch.setattr("counterfact.adapter.time", SimpleNamespace(monotonic=lambda: now))
+    success = {"choices": [{"message": {"content": '{"answer":1}'}}]}
+    statuses = iter([503, 503, 200, 503, 200])
+    adapter = OpenAICompatibleAdapter(
+        config(),
+        transport=FakeTransportForTests(lambda _: httpx.Response(next(statuses), json=success)),
+        sleep_fn=wait,
+        jitter_fn=lambda: 0,
+    )
+    for chart in range(5):
+        assert adapter.complete(b"png", str(chart))["attempts_used"] == 1
+    assert waits == [5, 10, 5]
+
+
+def test_long_retry_after_defers_next_chart_without_dispatch(monkeypatch):
+    now = 1000.0
+    monkeypatch.setattr("counterfact.adapter.time", SimpleNamespace(monotonic=lambda: now))
+    waits = []
+    adapter = OpenAICompatibleAdapter(
+        config(),
+        transport=FakeTransportForTests(
+            lambda _: httpx.Response(503, headers={"Retry-After": "90"})
+        ),
+        sleep_fn=waits.append,
+        jitter_fn=lambda: 0,
+    )
+    assert adapter.complete(b"png", "first")["http_status_counts"] == {"503": 1}
+    deferred = adapter.complete(b"png", "second")
+    assert deferred["attempts_used"] == 0 and not deferred["ok"]
+    assert deferred["error_counts"] == deferred["http_status_counts"] == {}
+    exhausted = adapter.complete(b"png", "empty budget", budget=Budget(0))
+    assert exhausted["error_type"] == "budget" and exhausted["attempts_used"] == 0
+    now += 70
+    assert adapter.complete(b"png", "third")["attempts_used"] == 1
+    assert waits == [20]
 
 
 def test_adapter_rejects_more_than_two_retries():

@@ -34,5 +34,9 @@ class Budget:
         with self._lock:
             return self._used
 
+    @property
+    def remaining(self) -> int:
+        return self.cap - self.used
+
     def report(self) -> dict:
         return {"used": self.used, "cap": self.cap}

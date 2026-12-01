@@ -4,6 +4,7 @@ import base64
 import math
 import os
 import random
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -102,6 +103,10 @@ class OpenAICompatibleAdapter:
         self.transport = transport
         self.sleep_fn = sleep_fn
         self.jitter_fn = jitter_fn
+        self._dispatch_lock = threading.Lock()
+        self._overload_streak = 0
+        self._retry_at = 0.0
+        self._deferred_error = "server"
 
     def request_params(self) -> dict:
         params = {
@@ -119,6 +124,11 @@ class OpenAICompatibleAdapter:
         return params
 
     def complete(self, image: bytes, question: str, *, budget: Budget | None = None) -> dict:
+        # All charts targeting this adapter share a single in-flight slot and cooldown.
+        with self._dispatch_lock:
+            return self._complete(image, question, budget=budget)
+
+    def _complete(self, image: bytes, question: str, *, budget: Budget | None) -> dict:
         started = time.monotonic()
         attempts = 0
         error_type = "none"
@@ -127,6 +137,7 @@ class OpenAICompatibleAdapter:
         budget = budget if budget is not None else Budget(self.config.max_retries + 1)
         budget_exhausted = False
         error_counts = {}
+        http_status_counts: dict[str, int] = {}
         response_metadata = {}
         error_message = None
         payload = {
@@ -154,6 +165,18 @@ class OpenAICompatibleAdapter:
             payload["extra_body"] = request_params["extra_body"]
         for attempt in range(self.config.max_retries + 1):
             retry_after = 0.0
+            if budget.remaining == 0:
+                budget_exhausted = True
+                if error_type == "none":
+                    error_type = "budget"
+                break
+            wait = self._retry_at - time.monotonic()
+            if wait > 60:
+                error_type = self._deferred_error
+                break
+            if wait > 0:
+                self.sleep_fn(wait)
+            self._retry_at = 0.0
             try:
                 budget.reserve(1)
             except BudgetExceeded:
@@ -173,6 +196,12 @@ class OpenAICompatibleAdapter:
                         headers={"Authorization": f"Bearer {self.config.api_key}"},
                         json=payload,
                     )
+                status = str(response.status_code)
+                http_status_counts[status] = http_status_counts.get(status, 0) + 1
+                if response.status_code in (429, 503):
+                    self._overload_streak = min(self._overload_streak + 1, 5)
+                else:
+                    self._overload_streak = 0
                 if response.status_code in (401, 403):
                     error_type = "auth"
                 elif response.status_code == 408:
@@ -214,10 +243,20 @@ class OpenAICompatibleAdapter:
             except httpx.RequestError:
                 error_type, retryable = "network", True
             error_counts[error_type] = error_counts.get(error_type, 0) + 1
-            if not retryable or attempt >= self.config.max_retries or retry_after > 60:
+            if not retryable:
                 break
             base_delay = (5 if error_type == "server" else 1) * 2**attempt
-            self.sleep_fn(max(retry_after, base_delay) + self.jitter_fn() * 0.25)
+            if self._overload_streak:
+                base_delay = max(base_delay, 5 * 2 ** (self._overload_streak - 1))
+            delay = max(
+                retry_after, min(60, max(retry_after, base_delay) + base_delay * self.jitter_fn())
+            )
+            if attempt >= self.config.max_retries or retry_after > 60 or budget.remaining == 0:
+                self._retry_at = time.monotonic() + delay
+                self._deferred_error = error_type
+                budget_exhausted = budget.remaining == 0 and attempt < self.config.max_retries
+                break
+            self.sleep_fn(delay)
         return {
             "ok": error_type == "none",
             "raw_text": raw_text,
@@ -229,6 +268,7 @@ class OpenAICompatibleAdapter:
             "request_params": request_params,
             "budget_exhausted": budget_exhausted,
             "error_counts": error_counts,
+            "http_status_counts": http_status_counts,
             "response_metadata": response_metadata,
             "error_message": error_message,
         }

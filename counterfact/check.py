@@ -72,6 +72,7 @@ def run_check(
     cached_count = len(cached)
     live_count = attempts_used = live_requests = 0
     errors = Counter()
+    http_statuses = Counter()
     budget_exhausted = False
     terminal_error = "none"
     for slot in range(3):
@@ -89,9 +90,12 @@ def run_check(
         live_requests += int(result["attempts_used"] > 0)
         budget_exhausted = result.get("budget_exhausted", False)
         errors.update(result.get("error_counts", {}))
+        http_statuses.update(result.get("http_status_counts", {}))
         if not result["ok"]:
             terminal_error = result["error_type"]
-            if not result.get("error_counts"):
+            if not result.get("error_counts") and (
+                result["attempts_used"] or terminal_error == "budget"
+            ):
                 errors[terminal_error] += 1
             break
         score = score_response(result["raw_text"], question_type, expected_answer)
@@ -130,6 +134,7 @@ def run_check(
         "incorrect_count": counts["incorrect"],
         "invalid_output_count": counts["invalid_output"],
         "errors": dict(errors),
+        "http_status_counts": dict(http_statuses),
         "budget_exhausted": budget_exhausted,
         "terminal_error": terminal_error,
         "scorer_version": SCORER_VERSION,

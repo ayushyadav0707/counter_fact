@@ -49,17 +49,17 @@ def main() -> int:
     pair_spec = family.spec
     question = question_text(pair_spec.chart, pair_spec.question)
     result = adapter.complete(image, question)
-    score = score_response(
-        result["raw_text"] or "",
-        pair_spec.question.type,
-        answer(pair_spec.chart, pair_spec.question),
-    )
-    raw = result["raw_text"] if result["raw_text"] is not None else "<none>"
-    print(f"Raw response: {raw}".replace(config.api_key, "[REDACTED]"))
-    safe_score = json.dumps(score, sort_keys=True).replace(config.api_key, "[REDACTED]")
-    print(f"Parsed score: {safe_score}")
+    if result["ok"]:
+        raw = result["raw_text"]
+        score = score_response(
+            raw, pair_spec.question.type, answer(pair_spec.chart, pair_spec.question)
+        )
+        print(f"Raw response: {raw}".replace(config.api_key, "[REDACTED]"))
+        safe_score = json.dumps(score, sort_keys=True).replace(config.api_key, "[REDACTED]")
+        print(f"Parsed score: {safe_score}")
     print(f"Latency: {result['latency_ms']} ms")
     print(f"Attempts: {result['attempts_used']}")
+    print(f"HTTP status counts: {json.dumps(result.get('http_status_counts', {}), sort_keys=True)}")
     print(f"Provider/model: {result['provider']} / {result['model']}")
     print(f"Request params: {json.dumps(result['request_params'], sort_keys=True)}")
     print(f"Response metadata: {json.dumps(result['response_metadata'], sort_keys=True)}")

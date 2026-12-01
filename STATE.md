@@ -12,7 +12,7 @@
 
 ## Local verification
 
-Verified on Windows with Python 3.14 and Node.js 24. The Python suite passed all 177 tests with one Starlette/AnyIO deprecation warning. Ruff lint and format checks, `pip check`, and the frontend production build passed. Offline replay reproduced the recorded threshold failure. The local chart-pair command returned `Lab B` for the original chart and `Lab A` for the transformed chart.
+Verified on Windows with Python 3.14 and Node.js 24. The Python suite passed all 179 tests with one Starlette/AnyIO deprecation warning. Ruff lint and format checks, `pip check`, and the frontend production build passed. Offline replay reproduced the recorded threshold failure. The local chart-pair command returned `Lab B` for the original chart and `Lab A` for the transformed chart.
 
 A fresh local backend and Vite server also passed an HTTP smoke check. The frontend shell loaded, the proxy reached the backend, and the API listed the built-in 20-family suite.
 

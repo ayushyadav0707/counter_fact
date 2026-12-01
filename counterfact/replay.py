@@ -1,6 +1,7 @@
 """Verify and rescore a portable recording without a provider or local database."""
 
 import argparse
+import base64
 import hashlib
 import json
 import sys
@@ -43,7 +44,7 @@ class Recording(StrictModel):
     reduced: RecordedChart
 
 
-def replay(path: Path) -> dict:
+def replay(path: Path, *, include_images: bool = False) -> dict:
     recording = Recording.model_validate_json(path.read_bytes())
     if recording.scorer_version not in SUPPORTED_SCORER_VERSIONS:
         raise ValueError("Recording uses an unsupported scorer version")
@@ -69,7 +70,8 @@ def replay(path: Path) -> dict:
         image = (directory / chart.image).resolve()
         if not image.is_relative_to(directory) or image.suffix.lower() != ".png":
             raise ValueError("Chart images must be PNG files inside the recording directory")
-        if hashlib.sha256(image.read_bytes()).hexdigest() != chart.sha256:
+        pixels = image.read_bytes()
+        if hashlib.sha256(pixels).hexdigest() != chart.sha256:
             raise ValueError(f"{label.capitalize()} chart hash mismatch")
         counts = Counter(
             score_response(
@@ -87,6 +89,10 @@ def replay(path: Path) -> dict:
             "incorrect": counts["incorrect"],
             "invalid_output": counts["invalid_output"],
         }
+        if include_images:
+            charts[label]["image_url"] = (
+                "data:image/png;base64," + base64.b64encode(pixels).decode()
+            )
     return {
         "mode": "recorded_evidence",
         "network_calls": 0,

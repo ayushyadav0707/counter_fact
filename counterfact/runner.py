@@ -65,6 +65,7 @@ def run_suite(
             connection.execute("UPDATE run SET status='running' WHERE id=?", (run_id,))
     results = []
     errors = Counter()
+    http_statuses = Counter()
     cached_count = live_count = live_requests = invalid_count = 0
     attempts_start = budget.used
     status, message = "completed", "Suite completed."
@@ -98,6 +99,7 @@ def run_suite(
                 sides[side] = check
                 store.save_case(run_id, family.family_id, side, check, budget.report())
                 errors.update(check["errors"])
+                http_statuses.update(check["http_status_counts"])
                 cached_count += check["cached_count"]
                 live_count += check["live_count"]
                 live_requests += check["live_requests"]
@@ -163,6 +165,7 @@ def run_suite(
         {
             **budget.report(),
             "error_counts": dict(errors),
+            "http_status_counts": dict(http_statuses),
             "cached_count": cached_count,
             "live_count": live_count,
             "live_requests": live_requests,
@@ -180,6 +183,7 @@ def run_suite(
         "live_count": live_count,
         "live_requests": live_requests,
         "error_counts": dict(errors),
+        "http_status_counts": dict(http_statuses),
         "invalid_output_count": invalid_count,
         "failures": failures,
     }

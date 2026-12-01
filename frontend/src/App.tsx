@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { active, api, ApiError, usePoll } from './api';
-import type { Case, Minimization, Profile, Regression, Run, RunSummary, Side, Suite } from './types';
+import type { Case, Minimization, Profile, Regression, Run, RunRequest, RunSummary, Side, Suite } from './types';
 import ThresholdStudy from './ThresholdStudy';
+import RecordedDemo from './RecordedDemo';
 
 function ErrorBox({ error }: { error: ApiError | null }) { return error ? <div className="error" role="alert">{error.message}<small>Request ID: {error.requestId ?? 'unavailable (no response)'}</small></div> : null; }
 function Chart({ hash, label }: { hash?: string | null; label: string }) { const [failed, setFailed] = useState(false); useEffect(() => setFailed(false), [hash]); return <figure><figcaption>{label}</figcaption>{hash && !failed ? <img src={`/api/artifacts/${hash}`} alt={label} onError={() => setFailed(true)} /> : <p>{failed ? 'Image unavailable. Retry the backend connection.' : 'Image not available yet.'}</p>}</figure>; }
@@ -10,7 +11,7 @@ function Evidence({ side, label }: { side: Side; label: string }) { return <arti
 export default function App() {
   const [connected, setConnected] = useState(true), [retryCount, setRetryCount] = useState(0), [epoch, setEpoch] = useState(0);
   const [suites, setSuites] = useState<Suite[]>([]), [profiles, setProfiles] = useState<Profile[]>([]), [history, setHistory] = useState<RunSummary[]>([]);
-  const [suite, setSuite] = useState(''), [profile, setProfile] = useState(''), [fresh, setFresh] = useState(false), [limit, setLimit] = useState('');
+  const [suite, setSuite] = useState(''), [profile, setProfile] = useState(''), [fresh, setFresh] = useState(false), [limit, setLimit] = useState('1');
   const [runId, setRunId] = useState<string | null>(null), [cases, setCases] = useState<Case[]>([]), [selected, setSelected] = useState<string | null>(null);
   const [info, setInfo] = useState<Case | null>(null), [mid, setMid] = useState<string | null>(null), [saved, setSaved] = useState<Regression | null>(null), [download, setDownload] = useState<string | null>(null);
   const [initializing, setInitializing] = useState(true), [busy, setBusy] = useState(false), [caseLoading, setCaseLoading] = useState(false), [error, setError] = useState<ApiError | null>(null), [caseError, setCaseError] = useState<ApiError | null>(null);
@@ -49,7 +50,22 @@ export default function App() {
     setSelected(null);
     setCases([]);
   };
-  async function start() { setBusy(true); setError(null); try { const result = await api<{ run_id: string }>('/api/runs', { suite_id: suite, model_profile: profile, fresh, ...(limit ? { limit: Number(limit) } : {}) }); chooseRun(result.run_id); setEpoch(n => n + 1); } catch (e) { setError(e as ApiError); fail(e as ApiError); } finally { setBusy(false); } }
+  async function start(request: RunRequest = {
+    suite_id: suite, model_profile: profile, fresh, limit: limit ? Number(limit) : null,
+  }) {
+    setBusy(true);
+    setError(null);
+    try {
+      const result = await api<{ run_id: string }>('/api/runs', request);
+      chooseRun(result.run_id);
+      setEpoch(n => n + 1);
+    } catch (err) {
+      setError(err as ApiError);
+      fail(err as ApiError);
+    } finally {
+      setBusy(false);
+    }
+  }
   async function cancel(kind: 'runs' | 'minimizations', id: string) { setBusy(true); try { await api(`/api/${kind}/${id}/cancel`, {}); setEpoch(n => n + 1); } catch (e) { setError(e as ApiError); fail(e as ApiError); } finally { setBusy(false); } }
   async function minimize() { if (!info || !runId) return; setBusy(true); setCaseError(null); setSaved(null); try { const pair = info.original.verdict === 'passes' && info.transformed.verdict === 'fails'; const result = await api<{ minimization_id: string }>('/api/minimizations', { run_id: runId, case_id: info.case_id, ...(pair ? {} : { side: info.original.verdict === 'fails' ? 'original' : 'transformed' }) }); setMid(result.minimization_id); setEpoch(n => n + 1); } catch (e) { setCaseError(e as ApiError); fail(e as ApiError); } finally { setBusy(false); } }
   async function save() { if (!mid) return; setBusy(true); try { setSaved(await api<Regression>('/api/regressions', { minimization_id: mid })); } catch (e) { setCaseError(e as ApiError); fail(e as ApiError); } finally { setBusy(false); } }
@@ -66,6 +82,16 @@ export default function App() {
       {initializing && <p role="status">Loading suites, profiles and recorded runs…</p>}<ErrorBox error={error ?? run.error} />{(error || run.error) && connected && <button onClick={() => void retry()}>Retry</button>}
       {!initializing && (!suites.length || !profiles.length) && <p>No suites or profiles available. Start the backend and retry.</p>}
       <form onSubmit={e => { e.preventDefault(); void start(); }}><div className="form-grid"><label>Suite<select value={suite} onChange={e => setSuite(e.target.value)} disabled={initializing}>{suites.map(s => <option key={s.id} value={s.id}>{s.id} · {s.family_count} families</option>)}</select></label><label>Model profile<select value={profile} onChange={e => setProfile(e.target.value)} disabled={initializing}>{profiles.map(p => <option key={p.name}>{p.name}</option>)}</select><small>Key present: {currentProfile?.key_present ? 'yes' : 'no'}</small></label><label>Family limit (optional)<input type="number" min="1" max={currentSuite?.family_count} value={limit} onChange={e => setLimit(e.target.value)} placeholder="Entire suite" aria-invalid={!validLimit} /></label></div><label className="checkbox"><input type="checkbox" checked={fresh} onChange={e => setFresh(e.target.checked)} />Fresh acquisition (costs real quota)</label><div className="actions"><button type="submit" disabled={!connected || busy || working || !currentProfile?.key_present || !currentSuite || !validLimit}>Start run</button>{working && runId && <button type="button" className="secondary" disabled={busy || !connected} onClick={() => void cancel('runs', runId)}>Cancel run</button>}<p>{validLimit && families ? `${families * 2 * 3} estimated requests` : 'Select a valid suite and limit'} <small>Upper bound before cache · 2 images × 3 observations; retries add attempts</small></p></div>{!currentProfile?.key_present && <p className="reason">Start disabled: this profile has no backend API key. Configure the local .env file.</p>}{!validLimit && <p className="reason">Limit must be a whole number within the selected suite.</p>}</form>
+      {run.data?.request && ['provider_error', 'rate_limited', 'inconclusive', 'budget_exhausted', 'interrupted'].includes(run.data.status) &&
+        <div className="actions"><button className="secondary" type="button"
+          disabled={busy || !connected || !currentProfile?.key_present}
+          onClick={() => { if (run.data?.request) void start({ ...run.data.request, fresh: false }); }}>
+          Retry missing observations
+        </button><small>Starts a new run using the selected run’s settings and matching cached replies.</small></div>}
+      {run.data?.http_status_counts && Object.keys(run.data.http_status_counts).length > 0 &&
+        <small>Provider responses · {Object.entries(run.data.http_status_counts)
+          .map(([code, count]) => `HTTP ${code} × ${count}`).join(' · ')}</small>}
+      <RecordedDemo />
       <label className="history">View recorded run<select disabled={busy} value={history.some(h => h.id === runId) ? runId ?? '' : ''} onChange={e => { const h = history.find(h => h.id === e.target.value); if (h) chooseRun(h.id); }}><option value="">Select a saved run</option>{history.map(h => <option key={h.id} value={h.id}>{h.created_at} · {h.status} · {h.id}</option>)}</select></label>
       {!runId && <p className="empty">Start a run or select recorded evidence above. Nothing is inferred on page load.</p>}
       {run.loading && !run.data && <p role="status">Loading run…</p>}{run.data && <><div className="metrics" aria-live="polite"><div><small>Status</small><strong>{run.data.status}</strong></div><div><small>Completed / inconclusive families</small><strong>{complete} / {inconclusive}</strong></div><div><small>Provider error attempts</small><strong>{providerErrors}</strong></div><div><small>Invalid output observations</small><strong>{invalid}</strong></div><div><small>Cached / live observations</small><strong>{cached} / {live}</strong></div><div><small>Attempts / budget</small><strong>{run.data.budget.used} / {run.data.budget.cap}</strong></div></div>{run.data.message && <p>{run.data.message}</p>}{run.data.error && <p className="error">{run.data.error.message}</p>}{cases.length ? <div className="table-wrap"><table><caption>Click a case to inspect its recorded evidence.</caption><thead><tr><th>Case / question type</th><th>Original</th><th>Transformed</th><th>Pair status</th><th>Cached / live</th></tr></thead><tbody>{cases.map(c => <tr key={c.case_id} className={selected === c.case_id ? 'selected' : ''} onClick={() => { if (!busy) setSelected(c.case_id); }}><td><button className="case-button" disabled={busy} onClick={() => setSelected(c.case_id)} aria-pressed={selected === c.case_id}>{c.case_id}</button><small>{c.question_type}</small></td><td>{c.original.verdict}<small>{c.original.correct_count}/3 correct</small></td><td>{c.transformed.verdict}<small>{c.transformed.correct_count}/3 correct</small></td><td>{c.pair_status}</td><td>{c.original.cached_count + c.transformed.cached_count} / {c.original.live_count + c.transformed.live_count}</td></tr>)}</tbody></table></div> : <p className="empty">No case results saved yet.{working ? ' Waiting for the first observation group.' : ''}</p>}</>}

@@ -1,0 +1,753 @@
+{
+  "model": "gemma-4-31b-it",
+  "settings": {
+    "model": "gemma-4-31b-it",
+    "temperature": 0,
+    "prompt_version": "chart-answer-json-v1",
+    "max_tokens": 1024,
+    "endpoint": "https://generativelanguage.googleapis.com/v1beta/openai/chat/completions",
+    "config_revision": "1",
+    "extra_body": {
+      "google": {
+        "thinking_config": {
+          "thinking_level": "minimal"
+        }
+      }
+    }
+  },
+  "scorer": "3",
+  "method": "Direct chart questions, one scored reply per chart. Retry only transport/provider failures.",
+  "last_updated_utc": "2026-12-01T02:48:39.598360+00:00",
+  "cases": [
+    {
+      "id": "easy_01_largest",
+      "difficulty": "easy",
+      "type": "largest",
+      "source": "supplied",
+      "sha256": "ecdad5cbc92d19dfcf31a23caea7bd3cf68e2a8befaa6e95cf9f84e192da9bc4",
+      "prompt": "Which category has the highest bar in this chart? Use the exact label shown on the x-axis.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "Ember",
+      "status": "correct",
+      "attempts": 2,
+      "provider_errors": {
+        "server": 1
+      },
+      "last_error": "none",
+      "parsed_answer": "Ember",
+      "raw": "```json\n{\"answer\": \"Ember\"}\n```"
+    },
+    {
+      "id": "easy_02_lookup",
+      "difficulty": "easy",
+      "type": "lookup",
+      "source": "supplied",
+      "sha256": "993fa216159c193f0f27c6a824208d89edc52c08966272b75379d8f26147124e",
+      "prompt": "What is the value of the bar labelled 'Glade'? Answer with a number.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": 77,
+      "status": "correct",
+      "attempts": 2,
+      "provider_errors": {
+        "server": 1
+      },
+      "last_error": "none",
+      "parsed_answer": 77,
+      "raw": "```json\n{\"answer\": 77}\n```"
+    },
+    {
+      "id": "easy_03_threshold",
+      "difficulty": "easy",
+      "type": "threshold",
+      "source": "supplied",
+      "sha256": "4a0e452aa4a99f242d547eaf58f3f3cc5e4d04a9c3bcd908d22a38ee481ac3a7",
+      "prompt": "Is the value of the bar labelled 'Zephyr' strictly greater than 26? Answer yes or no.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "yes",
+      "status": "correct",
+      "attempts": 2,
+      "provider_errors": {
+        "server": 1
+      },
+      "last_error": "none",
+      "parsed_answer": true,
+      "raw": "```json\n{\"answer\": \"yes\"}\n```"
+    },
+    {
+      "id": "easy_04_largest",
+      "difficulty": "easy",
+      "type": "largest",
+      "source": "supplied",
+      "sha256": "40b7d70325c255c01fd9e0202f8d37988822ab04c1b420e4e2c13703b3343e43",
+      "prompt": "Which category has the highest bar in this chart? Use the exact label shown on the x-axis.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "Harbor",
+      "status": "correct",
+      "attempts": 1,
+      "provider_errors": {},
+      "last_error": "none",
+      "parsed_answer": "Harbor",
+      "raw": "```json\n{\"answer\": \"Harbor\"}\n```"
+    },
+    {
+      "id": "easy_05_lookup",
+      "difficulty": "easy",
+      "type": "lookup",
+      "source": "supplied",
+      "sha256": "8266f717ab381b8fd3612ec8c44fb0478c34c09cd308966933d4007d57fe1cf3",
+      "prompt": "What is the value of the bar labelled 'Maple'? Answer with a number.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": 57,
+      "status": "correct",
+      "attempts": 2,
+      "provider_errors": {
+        "server": 1
+      },
+      "last_error": "none",
+      "parsed_answer": 57,
+      "raw": "```json\n{\"answer\": 57}\n```"
+    },
+    {
+      "id": "easy_06_threshold",
+      "difficulty": "easy",
+      "type": "threshold",
+      "source": "supplied",
+      "sha256": "6ad64e4c18e81691ee3f8459e6664edaeef580210fa078e5f1c63aa24fd8761b",
+      "prompt": "Is the value of the bar labelled 'Delta' strictly greater than 103? Answer yes or no.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "no",
+      "status": "correct",
+      "attempts": 2,
+      "provider_errors": {
+        "server": 1
+      },
+      "last_error": "none",
+      "parsed_answer": false,
+      "raw": "```json\n{\"answer\": \"no\"}\n```"
+    },
+    {
+      "id": "easy_07_largest",
+      "difficulty": "easy",
+      "type": "largest",
+      "source": "regenerated",
+      "sha256": "9b6f2b248940b75a26116e148f69e474518b24079557e7a09ae83bb11f70594d",
+      "prompt": "Which category has the highest bar in this chart? Use the exact label shown on the x-axis.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "Coral",
+      "status": "correct",
+      "attempts": 1,
+      "provider_errors": {},
+      "last_error": "none",
+      "parsed_answer": "Coral",
+      "raw": "```json\n{\"answer\": \"Coral\"}\n```"
+    },
+    {
+      "id": "easy_08_lookup",
+      "difficulty": "easy",
+      "type": "lookup",
+      "source": "supplied",
+      "sha256": "180203252a3e43666f2a422a00c90e8a7306e6f5247c30453871c55b55325f22",
+      "prompt": "What is the value of the bar labelled 'Reed'? Answer with a number.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": 48,
+      "status": "correct",
+      "attempts": 1,
+      "provider_errors": {},
+      "last_error": "none",
+      "parsed_answer": 48,
+      "raw": "```json\n{\"answer\": 48}\n```"
+    },
+    {
+      "id": "easy_09_threshold",
+      "difficulty": "easy",
+      "type": "threshold",
+      "source": "supplied",
+      "sha256": "dbdbbb2d7c95b93a5d758d6d3b86b1734adff67785e0a1dfba041b41cefb7b0c",
+      "prompt": "Is the value of the bar labelled 'Umber' strictly greater than 71? Answer yes or no.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "yes",
+      "status": "correct",
+      "attempts": 11,
+      "provider_errors": {
+        "server": 10
+      },
+      "last_error": "none",
+      "parsed_answer": true,
+      "raw": "```json\n{\"answer\": \"yes\"}\n```"
+    },
+    {
+      "id": "easy_10_largest",
+      "difficulty": "easy",
+      "type": "largest",
+      "source": "supplied",
+      "sha256": "735f0619c80d5bbba4cc98a31bd9700c942c1880818dc070d70152272a22cd3d",
+      "prompt": "Which category has the highest bar in this chart? Use the exact label shown on the x-axis.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "Coral",
+      "status": "correct",
+      "attempts": 2,
+      "provider_errors": {
+        "server": 1
+      },
+      "last_error": "none",
+      "parsed_answer": "Coral",
+      "raw": "```json\n{\"answer\": \"Coral\"}\n```"
+    },
+    {
+      "id": "easy_11_lookup",
+      "difficulty": "easy",
+      "type": "lookup",
+      "source": "supplied",
+      "sha256": "a6350334bf8e72c9fd2bff20faf7f9596c8ce6b5f6258c2379928924ffa5c363",
+      "prompt": "What is the value of the bar labelled 'Iris'? Answer with a number.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": 87,
+      "status": "correct",
+      "attempts": 8,
+      "provider_errors": {
+        "server": 7
+      },
+      "last_error": "none",
+      "parsed_answer": 87,
+      "raw": "```json\n{\"answer\": 87}\n```"
+    },
+    {
+      "id": "easy_12_threshold",
+      "difficulty": "easy",
+      "type": "threshold",
+      "source": "supplied",
+      "sha256": "5484a7e7dc49a4a57d5aaca0a144e57fc771ed6b480b75aebd7706526431e497",
+      "prompt": "Is the value of the bar labelled 'Sable' strictly greater than 59? Answer yes or no.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "yes",
+      "status": "correct",
+      "attempts": 6,
+      "provider_errors": {
+        "server": 5
+      },
+      "last_error": "none",
+      "parsed_answer": true,
+      "raw": "```json\n{\"answer\": \"yes\"}\n```"
+    },
+    {
+      "id": "easy_13_largest",
+      "difficulty": "easy",
+      "type": "largest",
+      "source": "supplied",
+      "sha256": "63e9665a5176e04495ab9bb7d1fe252b2cb9e3b5eba1e25afeeb7d59ec745b96",
+      "prompt": "Which category has the highest bar in this chart? Use the exact label shown on the x-axis.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "Sable",
+      "status": "correct",
+      "attempts": 9,
+      "provider_errors": {
+        "server": 8
+      },
+      "last_error": "none",
+      "parsed_answer": "Sable",
+      "raw": "```json\n{\"answer\": \"Sable\"}\n```"
+    },
+    {
+      "id": "easy_14_lookup",
+      "difficulty": "easy",
+      "type": "lookup",
+      "source": "supplied",
+      "sha256": "361550eca48ea508f5f926cd3c40473365c29d7ae0543e584bd8b775d2edac9e",
+      "prompt": "What is the value of the bar labelled 'Zephyr'? Answer with a number.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": 60,
+      "status": "correct",
+      "attempts": 9,
+      "provider_errors": {
+        "server": 8
+      },
+      "last_error": "none",
+      "parsed_answer": 60,
+      "raw": "```json\n{\"answer\": 60}\n```"
+    },
+    {
+      "id": "easy_15_threshold",
+      "difficulty": "easy",
+      "type": "threshold",
+      "source": "supplied",
+      "sha256": "2fc3f8f0bdac75ed91cc90d6fd09b61c07535d0232ea2988bebea7a2f41224c2",
+      "prompt": "Is the value of the bar labelled 'Nova' strictly greater than 28? Answer yes or no.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "yes",
+      "status": "correct",
+      "attempts": 4,
+      "provider_errors": {
+        "server": 3
+      },
+      "last_error": "none",
+      "parsed_answer": true,
+      "raw": "```json\n{\"answer\": \"yes\"}\n```"
+    },
+    {
+      "id": "medium_01_largest",
+      "difficulty": "medium",
+      "type": "largest",
+      "source": "supplied",
+      "sha256": "dc6834bb6b3b311a84ee02d1f094bad0eb59d49922abd493699e4f7697e3f1f3",
+      "prompt": "Which category has the highest bar in this chart? Use the exact label shown on the x-axis.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "Birch",
+      "status": "correct",
+      "attempts": 4,
+      "provider_errors": {
+        "server": 3
+      },
+      "last_error": "none",
+      "parsed_answer": "Birch",
+      "raw": "```json\n{\"answer\": \"Birch\"}\n```"
+    },
+    {
+      "id": "medium_02_lookup",
+      "difficulty": "medium",
+      "type": "lookup",
+      "source": "supplied",
+      "sha256": "4742d658e6a9a42ccdb609a7fd7180fbfeb5996aa94d23b27699b13244ec147a",
+      "prompt": "What is the value of the bar labelled 'Harbor'? Answer with a number.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": 72,
+      "status": "correct",
+      "attempts": 3,
+      "provider_errors": {
+        "server": 2
+      },
+      "last_error": "none",
+      "parsed_answer": 72,
+      "raw": "```json\n{\"answer\": 72}\n```"
+    },
+    {
+      "id": "medium_03_threshold",
+      "difficulty": "medium",
+      "type": "threshold",
+      "source": "supplied",
+      "sha256": "1b810d2c902eac54e770fb14257839d96fd5e8a4463ec42dba7ab65965f790fd",
+      "prompt": "Is the value of the bar labelled 'Iris' strictly greater than 42? Answer yes or no.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "yes",
+      "status": "correct",
+      "attempts": 1,
+      "provider_errors": {},
+      "last_error": "none",
+      "parsed_answer": true,
+      "raw": "```json\n{\"answer\": \"yes\"}\n```"
+    },
+    {
+      "id": "medium_04_largest",
+      "difficulty": "medium",
+      "type": "largest",
+      "source": "supplied",
+      "sha256": "40ff19a2ea5b3cfa1e460b39899dea2ec0161bee210a20674787d4384f403f02",
+      "prompt": "Which category has the highest bar in this chart? Use the exact label shown on the x-axis.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "Amber",
+      "status": "correct",
+      "attempts": 1,
+      "provider_errors": {},
+      "last_error": "none",
+      "parsed_answer": "Amber",
+      "raw": "```json\n{\"answer\": \"Amber\"}\n```"
+    },
+    {
+      "id": "medium_05_lookup",
+      "difficulty": "medium",
+      "type": "lookup",
+      "source": "supplied",
+      "sha256": "003731de7f8364737ba63954f9989ed6a6dc6c7e951fe5397e2fa06b120b8f41",
+      "prompt": "What is the value of the bar labelled 'Xylo'? Answer with a number.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": 56,
+      "status": "correct",
+      "attempts": 1,
+      "provider_errors": {},
+      "last_error": "none",
+      "parsed_answer": 56,
+      "raw": "```json\n{\"answer\": 56}\n```"
+    },
+    {
+      "id": "medium_06_threshold",
+      "difficulty": "medium",
+      "type": "threshold",
+      "source": "supplied",
+      "sha256": "407b678a8036d64702dfb6549b2f7272c498740221767472da3371c2f20d140e",
+      "prompt": "Is the value of the bar labelled 'Thistle' strictly greater than 45? Answer yes or no.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "yes",
+      "status": "correct",
+      "attempts": 1,
+      "provider_errors": {},
+      "last_error": "none",
+      "parsed_answer": true,
+      "raw": "```json\n{\"answer\": \"yes\"}\n```"
+    },
+    {
+      "id": "medium_07_largest",
+      "difficulty": "medium",
+      "type": "largest",
+      "source": "supplied",
+      "sha256": "4debc73b97ff41426c647df69b196c63471357a2154eb44642ba9cea1e1d92b7",
+      "prompt": "Which category has the highest bar in this chart? Use the exact label shown on the x-axis.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "Juniper",
+      "status": "correct",
+      "attempts": 1,
+      "provider_errors": {},
+      "last_error": "none",
+      "parsed_answer": "Juniper",
+      "raw": "```json\n{\"answer\": \"Juniper\"}\n```"
+    },
+    {
+      "id": "medium_08_lookup",
+      "difficulty": "medium",
+      "type": "lookup",
+      "source": "supplied",
+      "sha256": "15bf40f3928fad2312b54622eab13ef409363a6ef13675a0735819ae1d012f22",
+      "prompt": "What is the value of the bar labelled 'Harbor'? Answer with a number.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": 57,
+      "status": "correct",
+      "attempts": 1,
+      "provider_errors": {},
+      "last_error": "none",
+      "parsed_answer": 57,
+      "raw": "```json\n{\"answer\": 57}\n```"
+    },
+    {
+      "id": "medium_09_threshold",
+      "difficulty": "medium",
+      "type": "threshold",
+      "source": "supplied",
+      "sha256": "f0940038e629b4c5313f0adf901f326dc12c1a109304cda78dca0c051819e2a1",
+      "prompt": "Is the value of the bar labelled 'Vale' strictly greater than 64? Answer yes or no.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "yes",
+      "status": "correct",
+      "attempts": 8,
+      "provider_errors": {
+        "server": 7
+      },
+      "last_error": "none",
+      "parsed_answer": true,
+      "raw": "```json\n{\"answer\": \"yes\"}\n```"
+    },
+    {
+      "id": "medium_10_largest",
+      "difficulty": "medium",
+      "type": "largest",
+      "source": "supplied",
+      "sha256": "367d4beae59f67895b85ca8ea4f528b0656c1f10d218409bfa227542abc8d31b",
+      "prompt": "Which category has the highest bar in this chart? Use the exact label shown on the x-axis.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "Kestrel",
+      "status": "correct",
+      "attempts": 4,
+      "provider_errors": {
+        "server": 3
+      },
+      "last_error": "none",
+      "parsed_answer": "Kestrel",
+      "raw": "```json\n{\"answer\": \"Kestrel\"}\n```"
+    },
+    {
+      "id": "medium_11_lookup",
+      "difficulty": "medium",
+      "type": "lookup",
+      "source": "supplied",
+      "sha256": "1f78506a8a90b1006aeb8c2fc241e55a2bdd60ec393a79daf902602f17f8d247",
+      "prompt": "What is the value of the bar labelled 'Kestrel'? Answer with a number.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": 49,
+      "status": "correct",
+      "attempts": 2,
+      "provider_errors": {
+        "server": 1
+      },
+      "last_error": "none",
+      "parsed_answer": 49,
+      "raw": "```json\n{\"answer\": 49}\n```"
+    },
+    {
+      "id": "medium_12_threshold",
+      "difficulty": "medium",
+      "type": "threshold",
+      "source": "supplied",
+      "sha256": "3dc0c1b722cd72206dfc60595b327063d3495bbc56fe91637f753f567d0d5897",
+      "prompt": "Is the value of the bar labelled 'Xylo' strictly greater than 30? Answer yes or no.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "yes",
+      "status": "correct",
+      "attempts": 1,
+      "provider_errors": {},
+      "last_error": "none",
+      "parsed_answer": true,
+      "raw": "```json\n{\"answer\": \"yes\"}\n```"
+    },
+    {
+      "id": "medium_13_largest",
+      "difficulty": "medium",
+      "type": "largest",
+      "source": "supplied",
+      "sha256": "74342ed2c18430e7d3c2f41f5f90050e514986c37d64ca7f0c1b223fa2f08593",
+      "prompt": "Which category has the highest bar in this chart? Use the exact label shown on the x-axis.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "Cedar",
+      "status": "correct",
+      "attempts": 1,
+      "provider_errors": {},
+      "last_error": "none",
+      "parsed_answer": "Cedar",
+      "raw": "```json\n{\"answer\": \"Cedar\"}\n```"
+    },
+    {
+      "id": "medium_14_lookup",
+      "difficulty": "medium",
+      "type": "lookup",
+      "source": "supplied",
+      "sha256": "92355f2546c441a12cd8884dbde167fac53e0687bb7d7f8bfd630bf1113c3b76",
+      "prompt": "What is the value of the bar labelled 'Nova'? Answer with a number.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": 83,
+      "status": "correct",
+      "attempts": 1,
+      "provider_errors": {},
+      "last_error": "none",
+      "parsed_answer": 83,
+      "raw": "```json\n{\"answer\": 83}\n```"
+    },
+    {
+      "id": "medium_15_threshold",
+      "difficulty": "medium",
+      "type": "threshold",
+      "source": "supplied",
+      "sha256": "92dafd3e0c7a96193e3c4540fdf5bff4d2c909d7219a70332cfcca068092fbcb",
+      "prompt": "Is the value of the bar labelled 'Pebble' strictly greater than 67? Answer yes or no.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "no",
+      "status": "correct",
+      "attempts": 5,
+      "provider_errors": {
+        "server": 4
+      },
+      "last_error": "none",
+      "parsed_answer": false,
+      "raw": "```json\n{\"answer\": \"no\"}\n```"
+    },
+    {
+      "id": "hard_01_largest",
+      "difficulty": "hard",
+      "type": "largest",
+      "source": "supplied",
+      "sha256": "d06821402cabfcd929d8e1ec35ef67b20b264570744c9845f762b1789784eae4",
+      "prompt": "Which category has the highest bar in this chart? Use the exact label shown on the x-axis.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "Sable",
+      "status": "correct",
+      "attempts": 1,
+      "provider_errors": {},
+      "last_error": "none",
+      "parsed_answer": "Sable",
+      "raw": "```json\n{\"answer\": \"Sable\"}\n```"
+    },
+    {
+      "id": "hard_02_largest",
+      "difficulty": "hard",
+      "type": "largest",
+      "source": "supplied",
+      "sha256": "b7f6ff7ee20fc02e8dbb579f4a989d4c890e6200b4ba6512940bcdd49452e922",
+      "prompt": "Which category has the highest bar in this chart? Use the exact label shown on the x-axis.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "Xylo",
+      "status": "correct",
+      "attempts": 1,
+      "provider_errors": {},
+      "last_error": "none",
+      "parsed_answer": "Xylo",
+      "raw": "```json\n{\"answer\": \"Xylo\"}\n```"
+    },
+    {
+      "id": "hard_03_largest",
+      "difficulty": "hard",
+      "type": "largest",
+      "source": "supplied",
+      "sha256": "5d7d24775811273017483cc566575680f1666d5ed435985c184c21d04c43a3e7",
+      "prompt": "Which category has the highest bar in this chart? Use the exact label shown on the x-axis.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "Pebble",
+      "status": "correct",
+      "attempts": 3,
+      "provider_errors": {
+        "server": 2
+      },
+      "last_error": "none",
+      "parsed_answer": "Pebble",
+      "raw": "```json\n{\"answer\": \"Pebble\"}\n```"
+    },
+    {
+      "id": "hard_04_largest",
+      "difficulty": "hard",
+      "type": "largest",
+      "source": "supplied",
+      "sha256": "051f3929948c93cbcdac756725cf8a85e8e4f98cf0059cbe451b150fc7eb4df1",
+      "prompt": "Which category has the highest bar in this chart? Use the exact label shown on the x-axis.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "Birch",
+      "status": "correct",
+      "attempts": 1,
+      "provider_errors": {},
+      "last_error": "none",
+      "parsed_answer": "Birch",
+      "raw": "```json\n{\"answer\": \"Birch\"}\n```"
+    },
+    {
+      "id": "hard_05_largest",
+      "difficulty": "hard",
+      "type": "largest",
+      "source": "supplied",
+      "sha256": "32280fc39b0ccd16423a9a297ef61164242490bd25d2f4b413c25661d467421c",
+      "prompt": "Which category has the highest bar in this chart? Use the exact label shown on the x-axis.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "Pebble",
+      "status": "correct",
+      "attempts": 3,
+      "provider_errors": {
+        "server": 2
+      },
+      "last_error": "none",
+      "parsed_answer": "Pebble",
+      "raw": "```json\n{\"answer\": \"Pebble\"}\n```"
+    },
+    {
+      "id": "hard_06_largest",
+      "difficulty": "hard",
+      "type": "largest",
+      "source": "supplied",
+      "sha256": "07f218b65f4305fb4f7c2587211c10e66cbac324cc5543d40ac135c96221a58b",
+      "prompt": "Which category has the highest bar in this chart? Use the exact label shown on the x-axis.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "Yarrow",
+      "status": "correct",
+      "attempts": 3,
+      "provider_errors": {
+        "server": 2
+      },
+      "last_error": "none",
+      "parsed_answer": "Yarrow",
+      "raw": "```json\n{\"answer\": \"Yarrow\"}\n```"
+    },
+    {
+      "id": "hard_07_largest",
+      "difficulty": "hard",
+      "type": "largest",
+      "source": "supplied",
+      "sha256": "d3e97e8658f0fdf3613d993579b31b573f260e69a589355aa3c24e510f895e3e",
+      "prompt": "Which category has the highest bar in this chart? Use the exact label shown on the x-axis.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "Onyx",
+      "status": "correct",
+      "attempts": 1,
+      "provider_errors": {},
+      "last_error": "none",
+      "parsed_answer": "Onyx",
+      "raw": "```json\n{\"answer\": \"Onyx\"}\n```"
+    },
+    {
+      "id": "hard_08_largest",
+      "difficulty": "hard",
+      "type": "largest",
+      "source": "supplied",
+      "sha256": "97e953cd5450471e007719cb7c5b60e47d330b21871594b01c767c0b9969e8d9",
+      "prompt": "Which category has the highest bar in this chart? Use the exact label shown on the x-axis.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "Dune",
+      "status": "correct",
+      "attempts": 2,
+      "provider_errors": {
+        "server": 1
+      },
+      "last_error": "none",
+      "parsed_answer": "Dune",
+      "raw": "```json\n{\"answer\": \"Dune\"}\n```"
+    },
+    {
+      "id": "hard_09_threshold",
+      "difficulty": "hard",
+      "type": "threshold",
+      "source": "supplied",
+      "sha256": "a6b22a162aff8bdedcdf7d14be39bcc777ca2440cfa1752d7c457696e7b85205",
+      "prompt": "Is the value of the bar labelled 'Dune' strictly greater than 65? Answer yes or no.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "yes",
+      "status": "correct",
+      "attempts": 1,
+      "provider_errors": {},
+      "last_error": "none",
+      "parsed_answer": true,
+      "raw": "```json\n{\"answer\": \"yes\"}\n```"
+    },
+    {
+      "id": "hard_10_threshold",
+      "difficulty": "hard",
+      "type": "threshold",
+      "source": "supplied",
+      "sha256": "ee50cdf7954c8c639bf05c618b4b026fccdbe1930e8d8c1439f4b606ea021212",
+      "prompt": "Is the value of the bar labelled 'Maple' strictly greater than 83? Answer yes or no.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "no",
+      "status": "correct",
+      "attempts": 1,
+      "provider_errors": {},
+      "last_error": "none",
+      "parsed_answer": false,
+      "raw": "```json\n{\"answer\": \"no\"}\n```"
+    },
+    {
+      "id": "hard_11_threshold",
+      "difficulty": "hard",
+      "type": "threshold",
+      "source": "supplied",
+      "sha256": "0ff89349c238cdb1259ef63b21aaa6e1ebec18202a976ea26cd0f48d43227f46",
+      "prompt": "Is the value of the bar labelled 'Quartz' strictly greater than 70? Answer yes or no.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "no",
+      "status": "correct",
+      "attempts": 7,
+      "provider_errors": {
+        "server": 6
+      },
+      "last_error": "none",
+      "parsed_answer": false,
+      "raw": "```json\n{\"answer\": \"no\"}\n```"
+    },
+    {
+      "id": "hard_12_threshold",
+      "difficulty": "hard",
+      "type": "threshold",
+      "source": "supplied",
+      "sha256": "9a7d9503a53220d01fb81c32d5716d2c97be87c4b4d6328ee6126b9ef9499dd8",
+      "prompt": "Is the value of the bar labelled 'Kestrel' strictly greater than 78? Answer yes or no.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "no",
+      "status": "correct",
+      "attempts": 7,
+      "provider_errors": {
+        "server": 6
+      },
+      "last_error": "none",
+      "parsed_answer": false,
+      "raw": "```json\n{\"answer\": \"no\"}\n```"
+    },
+    {
+      "id": "hard_13_threshold",
+      "difficulty": "hard",
+      "type": "threshold",
+      "source": "supplied",
+      "sha256": "dccbb5f8308073648a922aecba81c32615dc09ba16bf8578c673f14c654d2ac4",
+      "prompt": "Is the value of the bar labelled 'Amber' strictly greater than 61? Answer yes or no.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "no",
+      "status": "correct",
+      "attempts": 2,
+      "provider_errors": {
+        "server": 1
+      },
+      "last_error": "none",
+      "parsed_answer": false,
+      "raw": "```json\n{\"answer\": \"no\"}\n```"
+    },
+    {
+      "id": "hard_14_threshold",
+      "difficulty": "hard",
+      "type": "threshold",
+      "source": "supplied",
+      "sha256": "36e21340568671d3eb47ad45950d7a9372ae589e1193f2e5fc4a55ce965b10da",
+      "prompt": "Is the value of the bar labelled 'Lumen' strictly greater than 88? Answer yes or no.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "no",
+      "status": "correct",
+      "attempts": 2,
+      "provider_errors": {
+        "server": 1
+      },
+      "last_error": "none",
+      "parsed_answer": false,
+      "raw": "```json\n{\"answer\": \"no\"}\n```"
+    },
+    {
+      "id": "hard_15_threshold",
+      "difficulty": "hard",
+      "type": "threshold",
+      "source": "supplied",
+      "sha256": "cf78d90c91ee28e17ae39efbb890af5e718aba676b6712eb98d3c020bbb05f2d",
+      "prompt": "Is the value of the bar labelled 'Dune' strictly greater than 71? Answer yes or no.\nRespond with JSON only, exactly like {\"answer\": <value>}. For yes/no questions use \"yes\" or \"no\". No other text.",
+      "expected": "no",
+      "status": "correct",
+      "attempts": 1,
+      "provider_errors": {},
+      "last_error": "none",
+      "parsed_answer": false,
+      "raw": "```json\n{\"answer\": \"no\"}\n```"
+    }
+  ],
+  "counts": {
+    "correct": 45
+  }
+}

@@ -35,6 +35,11 @@ class GuardedBudget:
     def used(self):
         return self.parent.used
 
+    @property
+    def remaining(self):
+        local_remaining = self.cap - (self.used - self.start) - self.leave
+        return max(0, min(local_remaining, self.parent.remaining))
+
     def report(self):
         return self.parent.report()
 

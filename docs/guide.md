@@ -22,7 +22,7 @@ npm ci
 npm run dev
 ```
 
-Open [the dashboard](http://127.0.0.1:5173). Vite proxies API calls to FastAPI. The dashboard can open saved runs without credentials. A new database starts with an empty run history. The bundled recording is available through the offline command above.
+Open [the dashboard](http://127.0.0.1:5173). Vite proxies API calls to FastAPI. The dashboard can open saved runs without credentials. A new database starts with an empty run history. **Open recorded demo** works immediately from a repository checkout.
 
 ### Run a live evaluation
 
@@ -38,7 +38,9 @@ Open [the dashboard](http://127.0.0.1:5173). Vite proxies API calls to FastAPI. 
 3. Start or restart the backend so it reads the local configuration. In the dashboard, select `hard_v1` and the `gemma` profile. Set the family limit to six for a small pilot covering every question type. Enable **Fresh acquisition** to request new observations.
 4. Open a case to view its charts, expected answers, and raw model responses. Select **Minimize failure** on an eligible check. After fresh confirmation, save and download its regression JSON.
 
-Use the same suite and settings with **Fresh acquisition** disabled to resume an incomplete evaluation. CounterFact reuses matching responses and requests the missing observations.
+The dashboard defaults to one family. For an incomplete dashboard run, **Retry missing observations** starts a new run with the previous family limit, suite, and profile. It reuses matching replies and requests the missing observations. **Open recorded demo** verifies the bundled recording and displays both charts even when the provider is unavailable.
+
+Preflight and newly completed dashboard runs show counts by HTTP status, including errors recovered by a later attempt. In the MSRIT run, 26 of 45 charts needed retries. The saved results group the 88 errors under HTTP 5xx. A live retry log showed HTTP 503, and the same chart later succeeded. Google describes 503 as temporary service overload or unavailability. The historical counts cannot identify the precise cause of every failure. [Benchmark evidence](msrit-gemma-results.json) · [Google API errors](https://aistudio.google.com/docs/api-errors)
 
 ## Chart pairs and scoring
 
@@ -85,7 +87,7 @@ python -m counterfact.threshold --cases challenge --seed 181 --case-id decimal-b
 
 Rerun the same command with the same study ID, chart settings, and model configuration to fill missing slots. Choose a new study ID for an independent comparison. The challenge set contains nine charts across three levels of numeric precision, including values just below, equal to, and just above the cutoff. Omit `--case-id` to use all nine. The `boundary` set has three charts, `regression` has the original and transformed pilot charts, and `--spec path/to/pair.json` accepts your own threshold pair.
 
-The report tracks acquired responses, correct decisions, exact-value accuracy, and provider errors. `matched_cases` and `matched_correct` show the results for charts with all three responses from every selected method. The attempt budget includes retries. HTTP 503 responses trigger backoff, and a valid `Retry-After` value is honored up to 60 seconds. Longer provider waits leave slots available for a later resume. Regular benchmark runs use the direct method.
+The report tracks acquired responses, correct decisions, exact-value accuracy, and provider errors. `matched_cases` and `matched_correct` cover charts with all three responses from every selected method. The attempt budget includes retries. Each live adapter sends one request at a time. Consecutive HTTP 429 or 503 responses increase the delay between attempts, even across charts. A successful HTTP response resets the overload delay. A longer provider `Retry-After` defers further calls on that adapter until the requested time is within its 60-second wait limit. Regular benchmark runs use the direct method.
 
 ### Live regression comparison
 
@@ -158,6 +160,7 @@ The backend serves a [local OpenAPI reference](http://127.0.0.1:8000/docs). The 
 | API | Purpose |
 |---|---|
 | `GET /api/health`, `/api/models`, `/api/suites` | Check storage and see the configured profile and available suite. |
+| `GET /api/demo/recording` | Verify the bundled regression and return its recorded scores and chart images for display. |
 | `GET /api/runs`, `POST /api/runs` | List saved runs or enqueue a new run. |
 | `GET /api/runs/{id}`, `GET /api/runs/{id}/cases/{case_id}` | Poll a run or inspect a case and its observations. |
 | `POST /api/minimizations`, `GET /api/minimizations/{id}` | Queue a reduction and inspect progress and confirmation. |

@@ -120,6 +120,30 @@ def test_cached_run_completes_with_zero_live_calls(settings):
         assert client.post(f"/api/runs/{rid}/cancel").json()["cancel_requested"] is False
 
 
+def test_demo_recovers_after_provider_outage(settings):
+    reply = '{"answer":"A"}'
+    outage = {"error_type": "server", "http_status_counts": {"503": 1}}
+    adapter = FakeAdapterForTests([reply, outage] + [reply] * 5)
+    with TestClient(create_app(settings, adapter_factory=lambda: adapter)) as client:
+        first = client.post("/api/runs", json=run_body(fresh=True)).json()["run_id"]
+        interrupted = poll(client, f"/api/runs/{first}")
+        assert interrupted["status"] == "provider_error"
+        assert interrupted["http_status_counts"] == {"503": 1}
+        assert interrupted["live_count"] == 1
+
+        recording = client.get("/api/demo/recording").json()
+        assert recording["mode"] == "recorded_evidence"
+        assert recording["network_calls"] == 0 and adapter.calls == 2
+        assert recording["failure_preserved"]
+        assert recording["original"]["image_url"].startswith("data:image/png;base64,iVBOR")
+        assert recording["reduced"]["incorrect"] == 3
+
+        retry = client.post("/api/runs", json={**interrupted["request"], "fresh": False})
+        resumed = poll(client, f"/api/runs/{retry.json()['run_id']}")
+        assert resumed["status"] == "completed"
+        assert (resumed["cached_count"], resumed["live_count"]) == (1, 5)
+
+
 def test_queue_one_active_four_waiting_429_and_cancel_idempotent(settings):
     entered, release = threading.Event(), threading.Event()
 

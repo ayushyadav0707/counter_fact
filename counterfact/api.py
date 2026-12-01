@@ -3,6 +3,7 @@
 import logging
 import sqlite3
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Annotated, Literal
 from uuid import uuid4
 
@@ -15,6 +16,7 @@ from starlette.exceptions import HTTPException
 
 from counterfact import __version__
 from counterfact.config import Settings
+from counterfact.replay import replay
 from counterfact.service import JobService, ServiceError
 from counterfact.threshold import Variant
 from counterfact.views import case_detail, cases_list, runs_list
@@ -164,6 +166,16 @@ def create_app(settings: Settings | None = None, *, adapter_factory=None) -> Fas
     @app.get("/api/models")
     def models():
         return redact(service.models())
+
+    @app.get("/api/demo/recording")
+    def recorded_demo():
+        path = Path(__file__).resolve().parents[1] / "docs" / "threshold-regression.json"
+        try:
+            return replay(path, include_images=True)
+        except (OSError, ValueError) as exc:
+            raise ServiceError(
+                503, "recording_unavailable", "Unable to verify the demo recording"
+            ) from exc
 
     @app.get("/api/suites")
     def suites():
